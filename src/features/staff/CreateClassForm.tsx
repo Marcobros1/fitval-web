@@ -33,15 +33,12 @@ export function CreateClassForm() {
   async function onSubmit(data: ClassForm) {
     setApiError(null);
     try {
-      // json-server guarda lo que le mandes: si no enviamos el nombre del monitor,
-      // la tarjeta del horario saldría sin él
-      const trainer = TRAINERS.find((t) => t.id === data.trainerId);
+      // Solo trainerId: el nombre del monitor lo pone la API (si se envía, responde 400)
       await createClass({
         ...data,
         // El input datetime-local da "2026-11-20T18:00" (hora de aquí, sin zona).
         // toISOString() lo pasa a UTC con zona: "2026-11-20T17:00:00.000Z"
         startsAt: new Date(data.startsAt).toISOString(),
-        trainerName: trainer?.name ?? "",
       }).unwrap();
       reset(); // vacía el formulario
     } catch (error) {

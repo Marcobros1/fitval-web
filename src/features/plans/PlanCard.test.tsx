@@ -8,7 +8,7 @@ describe("PlanCard", () => {
     // Lleva un Link: necesita un router alrededor
     render(
       <MemoryRouter>
-        <PlanCard plan={{ id: "1", name: "Básico", monthlyPrice: 29.9 }} />
+        <PlanCard plan={{ id: 1, name: "Básico", monthlyPrice: 29.9 }} />
       </MemoryRouter>,
     );
 
