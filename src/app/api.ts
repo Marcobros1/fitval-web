@@ -5,7 +5,7 @@ import type { RootState } from "./store";
 export const api = createApi({
   reducerPath: "api", // dónde se guarda la caché en el store
   baseQuery: fetchBaseQuery({
-    baseUrl: import.meta.env.VITE_API_URL, // de momento, http://localhost:3001
+    baseUrl: import.meta.env.VITE_API_URL, // la API de NestJS: http://localhost:3000/api/v1 en local
     // Se ejecuta antes de cada petición: si hay sesión, va el token en la cabecera
     prepareHeaders: (headers, { getState }) => {
       const token = (getState() as RootState).auth.token;
@@ -17,15 +17,15 @@ export const api = createApi({
   }),
   tagTypes: ["Class"],
   endpoints: (builder) => ({
-    // GET /classes o GET /classes?activity:contains=yoga
+    // GET /classes o GET /classes?activity=yoga (la API filtra con ?activity=, no con :contains)
     // <lo que devuelve, lo que recibe>: devuelve un array de clases, recibe el texto a buscar
     getClasses: builder.query<GymClass[], string>({
       query: (activity) =>
-        activity ? `/classes?activity:contains=${encodeURIComponent(activity)}` : "/classes",
+        activity ? `/classes?activity=${encodeURIComponent(activity)}` : "/classes",
       providesTags: ["Class"],
     }),
 
-    // GET /classes/2: devuelve UNA GymClass y recibe el id como string (así llega de useParams)
+    // GET /classes/2: devuelve UNA GymClass y recibe el id como texto (así llega de useParams)
     getClass: builder.query<GymClass, string>({
       query: (id) => `/classes/${id}`,
       providesTags: ["Class"],
@@ -38,25 +38,20 @@ export const api = createApi({
     }),
 
     // DELETE /classes/:id (solo staff). Devuelve la clase borrada
-    deleteClass: builder.mutation<GymClass, string>({
+    deleteClass: builder.mutation<GymClass, number>({
       query: (id) => ({ url: `/classes/${id}`, method: "DELETE" }),
       invalidatesTags: ["Class"],
     }),
 
-    // POST /users. json-server guarda lo que le mandes: el rol lo ponemos nosotros
+    // POST /auth/register. El rol lo decide la API (member): no se envía
     register: builder.mutation<User, { email: string; password: string }>({
-      query: (body) => ({ url: "/users", method: "POST", body: { ...body, role: "member" } }),
+      query: (body) => ({ url: "/auth/register", method: "POST", body }),
     }),
 
-    // ¿Quién soy? Recibe el token. Con tu API será: query: () => "/auth/me"
-    // json-server no tiene /me: sacamos el id del token falso ("token-fake-1" -> "1")
+    // ¿Quién soy? GET /auth/me: la API lee el token de la cabecera Authorization.
+    // Recibe el token solo para que la caché sea distinta por sesión
     getMe: builder.query<User, string>({
-      query: (token) => `/users/${token.replace("token-fake-", "")}`,
-      // json-server devuelve también la contraseña: la quitamos
-      transformResponse: (response: User & { password: string }) => {
-        const { password: _password, ...user } = response;
-        return user;
-      },
+      query: () => "/auth/me",
     }),
   }),
 });
